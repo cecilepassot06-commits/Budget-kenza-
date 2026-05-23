@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mon Budget Autonome</title>
+    <style>
+        /* CSS : Design accessible et contrasté */
+        :root {
+            --bg-color: #ffffff;
+            --text-color: #000000;
+            --primary: #0046ad; /* Bleu contrasté */
+            --success: #2e7d32; /* Vert foncé */
+            --danger: #d32f2f;  /* Rouge foncé */
+        }
+        body { font-family: Arial, sans-serif; background-color: #e0e0e0; margin: 0; padding: 10px; }
+        .app-card { background: var(--bg-color); border: 4px solid var(--primary); border-radius: 20px; padding: 15px; max-width: 500px; margin: auto; }
+        
+        .solde-display { 
+            background: var(--primary); color: white; padding: 20px; 
+            border-radius: 15px; text-align: center; font-size: 28px; font-weight: bold; 
+        }
+
+        h2 { border-bottom: 2px solid var(--primary); padding-bottom: 5px; color: var(--primary); }
+        
+        .grid-boutons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+        
+        /* Boutons larges pour faciliter le clic */
+        button { 
+            padding: 15px 5px; font-size: 16px; font-weight: bold; border-radius: 12px; 
+            border: 2px solid #000; cursor: pointer; transition: transform 0.1s;
+        }
+        button:active { transform: scale(0.95); }
+        
+        .btn-revenu { background-color: #c8e6c9; color: var(--success); }
+        .btn-depense { background-color: #ffccbc; color: var(--danger); }
+
+        .historique { background: #f9f9f9; padding: 10px; border-radius: 10px; max-height: 200px; overflow-y: auto; border: 1px solid #ccc; }
+        .item-hist { border-bottom: 1px solid #ddd; padding: 8px 0; display: flex; justify-content: space-between; }
+    </style>
+</head>
+<body>
+
+<div class="app-card">
+    <div class="solde-display">Mon Argent : <span id="valeur-solde">0</span> €</div>
+
+    <h2>+ Entrées d'argent</h2>
+    <div class="grid-boutons">
+        <button class="btn-revenu" onclick="modifierBudget(956, 'AAH')">🏦 AAH</button>
+        <button class="btn-revenu" onclick="modifierBudget(0, 'PCH', true)">🏥 PCH</button>
+        <button class="btn-revenu" onclick="modifierBudget(0, 'Salaire', true)">⚙️ Salaire</button>
+        <button class="btn-revenu" onclick="modifierBudget(0, 'Prime', true)">✨ Prime</button>
+        <button class="btn-revenu" onclick="modifierBudget(0, 'Logement', true)">🏠 APL</button>
+    </div>
+
+    <h2>- Dépenses</h2>
+    <div class="grid-boutons">
+        <button class="btn-depense" onclick="modifierBudget(-0, 'Charges', true)">🏠 Maison</button>
+        <button class="btn-depense" onclick="modifierBudget(-0, 'Loisirs', true)">🎮 Loisirs</button>
+        <button class="btn-depense" onclick="modifierBudget(-0, 'Goûter', true)">🍪 Goûter</button>
+        <button class="btn-depense" onclick="resetBudget()" style="background: #333; color: white;">🗑️ RAZ</button>
+    </div>
+
+    <h2>Historique</h2>
+    <div id="liste-historique" class="historique"></div>
+</div>
+
+<script>
+    // LOGIQUE DE CODAGE
+    let solde = parseFloat(localStorage.getItem('monSolde')) || 0;
+    let historique = JSON.parse(localStorage.getItem('monHist')) || [];
+
+    function rafraichirAffichage() {
+        document.getElementById('valeur-solde').innerText = solde.toFixed(2);
+        const histDiv = document.getElementById('liste-historique');
+        histDiv.innerHTML = historique.map(h => `
+            <div class="item-hist">
+                <span>${h.label}</span>
+                <strong style="color: ${h.montant > 0 ? 'green' : 'red'}">${h.montant > 0 ? '+' : ''}${h.montant}€</strong>
+            </div>
+        `).join('');
+    }
+
+    function modifierBudget(montantFixe, label, demander = false) {
+        let montant = montantFixe;
+        if(demander) {
+            const saisie = prompt("Montant pour " + label + " ?");
+            montant = parseFloat(saisie);
+            if (label === 'Charges' || label === 'Loisirs' || label === 'Goûter') montant = -Math.abs(montant);
+        }
+        
+        if(!isNaN(montant)) {
+            solde += montant;
+            historique.unshift({label: label, montant: montant});
+            if(historique.length > 10) historique.pop(); // Garde les 10 derniers
+            
+            // SAUVEGARDE : Ici on enregistre dans la mémoire du téléphone
+            localStorage.setItem('monSolde', solde);
+            localStorage.setItem('monHist', JSON.stringify(historique));
+            rafraichirAffichage();
+        }
+    }
+
+    function resetBudget() {
+        if(confirm("Effacer tout l'historique ?")) {
+            solde = 0; historique = [];
+            localStorage.clear();
+            rafraichirAffichage();
+        }
+    }
+
+    rafraichirAffichage();
+</script>
+
+</body>
+</html>
